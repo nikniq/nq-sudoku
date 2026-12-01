@@ -1,0 +1,1 @@
+<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#1e3a8a"/><path d="M11 4v24M21 4v24M4 11h24M4 21h24" stroke="#93c5fd" stroke-width="1.5"/><text x="16" y="20.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="Inter,sans-serif">9</text></svg>

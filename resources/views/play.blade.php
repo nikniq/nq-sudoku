@@ -1,0 +1,45 @@
+@extends('layout')
+@section('title', 'Play Sudoku')
+@section('content')
+<div class="game">
+    <div class="game-head">
+        <div class="levels" role="group" aria-label="Difficulty">
+            @foreach (['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'expert' => 'Expert'] as $k => $label)
+                <button type="button" class="lvl" data-level="{{ $k }}">{{ $label }}</button>
+            @endforeach
+        </div>
+        <div class="stats">
+            <span>Mistakes <b id="mistakes">0</b></span>
+            <span>⏱ <b id="timer">00:00</b></span>
+        </div>
+    </div>
+
+    <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
+        <div id="win" class="win" hidden>
+            <div class="panel">
+                <h2>Solved! 🎉</h2>
+                <p id="win-msg"></p>
+                @guest<p class="small"><a href="{{ route('register') }}">Create a free account</a> to keep your name on your games.</p>@endguest
+                <button type="button" class="btn" id="win-new">New game</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="tools">
+        <button type="button" class="tool" id="undo">↶<span>Undo</span></button>
+        <button type="button" class="tool" id="erase">⌫<span>Erase</span></button>
+        <button type="button" class="tool" id="notes">✎<span>Notes <i id="notes-state">off</i></span></button>
+        <button type="button" class="tool" id="hint">💡<span>Hint</span></button>
+        <button type="button" class="tool" id="new">＋<span>New</span></button>
+    </div>
+    <div class="pad" id="pad">
+        @for ($n = 1; $n <= 9; $n++)<button type="button" data-n="{{ $n }}">{{ $n }}</button>@endfor
+    </div>
+    @guest<p class="small center muted">Playing as a guest — your game is saved in this browser. <a href="{{ route('login') }}">Log in</a> any time.</p>@endguest
+</div>
+@endsection
+
+@push('scripts')
+<script src="{{ asset('js/sudoku.js') }}?v={{ filemtime(public_path('js/sudoku.js')) }}"></script>
+@endpush
