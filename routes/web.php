@@ -21,4 +21,13 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:20,1')->name('auth.google.callback');
 });
 
+Route::get('/check-email', [AuthController::class, 'checkEmail'])->name('auth.check-email');
+Route::get('/auth/email/{user}/{hash}', [AuthController::class, 'emailLink'])
+    ->middleware(['signed', 'throttle:20,1'])->name('auth.email-link');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/account/password', [AuthController::class, 'showPassword'])->name('account.password');
+    Route::post('/account/password', [AuthController::class, 'updatePassword'])->middleware('throttle:10,1');
+});
+
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

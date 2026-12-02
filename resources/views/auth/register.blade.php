@@ -12,10 +12,8 @@
         @error('name')<p class="error">{{ $message }}</p>@enderror
         <label>Email <input type="email" name="email" value="{{ old('email') }}" required autocomplete="email"></label>
         @error('email')<p class="error">{{ $message }}</p>@enderror
-        <label>Password <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
-        @error('password')<p class="error">{{ $message }}</p>@enderror
-        <label>Confirm password <input type="password" name="password_confirmation" required autocomplete="new-password"></label>
-        <button class="btn big">Create account</button>
+        <p class="small muted">No password needed — we'll email you a link to confirm your address and sign in. You can add a password later.</p>
+        <button class="btn big">Email me a sign-up link</button>
     </form>
 </div>
 @endsection

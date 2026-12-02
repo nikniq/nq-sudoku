@@ -32,14 +32,14 @@
                 <a href="https://nikniq.com" class="ext">More games ↗</a>
                 <span class="sep" aria-hidden="true"></span>
                 @auth
-                    <span class="user">
+                    <a href="{{ route('account.password') }}" class="user" title="Account">
                         @if (auth()->user()->avatar)
                             <img src="{{ auth()->user()->avatar }}" alt="" class="avatar" referrerpolicy="no-referrer">
                         @else
                             <span class="avatar initial">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                         @endif
                         <span class="uname">{{ auth()->user()->name }}</span>
-                    </span>
+                    </a>
                     <form method="POST" action="{{ route('logout') }}" class="inline">
                         @csrf
                         <button type="submit" class="btn ghost small">Log out</button>
@@ -75,6 +75,7 @@
             <h4>Account</h4>
             @auth
                 <span class="muted">Signed in as {{ auth()->user()->name }}</span>
+                <a href="{{ route('account.password') }}">Password</a>
             @else
                 <a href="{{ route('login') }}">Log in</a>
                 <a href="{{ route('register') }}">Create an account</a>
