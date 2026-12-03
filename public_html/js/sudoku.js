@@ -67,6 +67,8 @@
         const r = i / 9 | 0, c = i % 9;
         if (c % 3 === 2 && c < 8) d.classList.add('br');
         if (r % 3 === 2 && r < 8) d.classList.add('bb');
+        if (((r / 3 | 0) + (c / 3 | 0)) % 2 === 1) d.classList.add('alt');
+        d.addEventListener('animationend', () => d.classList.remove('pop', 'shake', 'flash', 'hinted'));
         d.addEventListener('click', () => { selected = i; render(); });
         boardEl.appendChild(d); cells.push(d);
     }
@@ -86,13 +88,16 @@
                 if (sv && v === sv && i !== selected) el.classList.add('same');
             }
             if (v) el.textContent = v;
-            else el.innerHTML = S.notes[i].length ? '<span class="notes">' + [1,2,3,4,5,6,7,8,9].map(n => `<i>${S.notes[i].includes(n) ? n : ''}</i>`).join('') + '</span>' : '';
+            else el.innerHTML = S.notes[i].length ? '<span class="notes">' + [1,2,3,4,5,6,7,8,9].map(n => `<i${S.notes[i].includes(n) && n === sv ? ' class="hl"' : ''}>${S.notes[i].includes(n) ? n : ''}</i>`).join('') + '</span>' : '';
             el.setAttribute('aria-label', `Row ${r + 1} column ${c + 1}: ${v || 'empty'}`);
         });
         document.querySelectorAll('.lvl').forEach(b => b.classList.toggle('active', b.dataset.level === S.level));
         document.querySelectorAll('#pad button').forEach(b => {
             const n = +b.dataset.n;
-            b.disabled = S.values.filter((v, i) => v === n && v === S.solution[i]).length >= 9;
+            const left = 9 - S.values.filter((v, i) => v === n && v === S.solution[i]).length;
+            b.disabled = left <= 0;
+            b.classList.toggle('cur', sv === n);
+            b.innerHTML = `${n}<small>${left > 0 ? left : ''}</small>`;
         });
         $('#mistakes').textContent = S.mistakes;
         $('#timer').textContent = fmt(S.seconds);
@@ -100,6 +105,36 @@
         $('#notes-state').textContent = notesMode ? 'on' : 'off';
         $('#win').hidden = !S.done;
         if (S.done) $('#win-msg').textContent = `${S.level[0].toUpperCase() + S.level.slice(1)} puzzle in ${fmt(S.seconds)} with ${S.mistakes} mistake${S.mistakes === 1 ? '' : 's'}.`;
+    };
+
+    // ---------- effects ----------
+    const fx = (i, cls) => { const el = cells[i]; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+    const unitOf = (i) => {
+        const r = i / 9 | 0, c = i % 9, br = r - r % 3, bc = c - c % 3;
+        return [
+            [...Array(9).keys()].map(k => r * 9 + k),
+            [...Array(9).keys()].map(k => k * 9 + c),
+            [...Array(9).keys()].map(k => (br + (k / 3 | 0)) * 9 + bc + k % 3),
+        ];
+    };
+    const celebrateUnits = (i) => {
+        unitOf(i).filter(u => u.every(j => S.values[j] === S.solution[j]))
+            .forEach(u => u.forEach((j, k) => setTimeout(() => fx(j, 'flash'), k * 35)));
+    };
+    const confetti = () => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const box = document.createElement('div'); box.className = 'confetti';
+        const colors = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899'];
+        for (let k = 0; k < 120; k++) {
+            const p = document.createElement('i');
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.background = colors[k % colors.length];
+            p.style.animationDuration = 1.8 + Math.random() * 1.8 + 's';
+            p.style.animationDelay = Math.random() * .6 + 's';
+            box.appendChild(p);
+        }
+        document.body.appendChild(box);
+        setTimeout(() => box.remove(), 4500);
     };
 
     // ---------- actions ----------
@@ -114,9 +149,15 @@
             if (S.values[i] === n) return;
             push(i);
             S.values[i] = n; S.notes[i] = [];
-            if (n !== S.solution[i]) S.mistakes++;
+            const ok = n === S.solution[i];
+            if (!ok) S.mistakes++;
             else clearPeerNotes(i, n);
             checkWin();
+            save(); render();
+            if (ok) { fx(i, 'pop'); celebrateUnits(i); }
+            else { fx(i, 'shake'); const m = $('#mistakes'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
+            if (S.done) confetti();
+            return;
         }
         save(); render();
     };
@@ -143,6 +184,8 @@
         if (i === undefined) return;
         push(i); S.values[i] = S.solution[i]; S.notes[i] = []; clearPeerNotes(i, S.solution[i]);
         selected = i; checkWin(); save(); render();
+        fx(i, 'hinted'); celebrateUnits(i);
+        if (S.done) confetti();
     };
     const checkWin = () => { if (S.values.every((v, i) => v === S.solution[i])) { S.done = true; S.history = []; } };
     const newGame = (level = S?.level || 'easy') => { S = fresh(level); selected = -1; save(); render(); };
