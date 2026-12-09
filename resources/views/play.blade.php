@@ -1,7 +1,7 @@
 @extends('layout')
 @section('title', 'Play Sudoku')
 @section('content')
-<div class="game">
+<div class="game" id="game">
     <div class="game-head">
         <div class="levels" role="group" aria-label="Difficulty">
             @foreach (['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'expert' => 'Expert'] as $k => $label)
@@ -13,6 +13,8 @@
             <span>⏱ <b id="timer">00:00</b></span>
         </div>
     </div>
+
+    <div class="progress" aria-hidden="true"><span id="progress"></span></div>
 
     <div class="board-wrap">
         <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
@@ -35,6 +37,12 @@
     </div>
     <div class="pad" id="pad">
         @for ($n = 1; $n <= 9; $n++)<button type="button" data-n="{{ $n }}">{{ $n }}</button>@endfor
+    </div>
+    <div class="themes" role="group" aria-label="Board theme">
+        <span class="muted small">Theme</span>
+        <button type="button" class="sw" data-theme="light" title="Light" aria-label="Light theme"></button>
+        <button type="button" class="sw" data-theme="dark" title="Dark" aria-label="Dark theme"></button>
+        <button type="button" class="sw" data-theme="paper" title="Paper" aria-label="Paper theme"></button>
     </div>
     @guest<p class="small center muted">Playing as a guest — your game is saved in this browser. <a href="{{ route('login') }}">Log in</a> any time.</p>@endguest
 </div>

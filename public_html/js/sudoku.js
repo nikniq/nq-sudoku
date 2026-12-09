@@ -76,12 +76,19 @@
     const render = () => {
         const sv = selected >= 0 ? S.values[selected] : 0;
         const sr = selected / 9 | 0, sc = selected % 9;
+        // cells that share a row/column/box with a wrong entry of the same digit
+        const clashes = new Set();
+        S.values.forEach((v, i) => {
+            if (!v || S.puzzle[i] || v === S.solution[i]) return;
+            unitOf(i).flat().forEach(j => { if (j !== i && S.values[j] === v) clashes.add(j); });
+        });
         cells.forEach((el, i) => {
             const v = S.values[i], r = i / 9 | 0, c = i % 9;
             const given = S.puzzle[i] !== 0;
-            el.className = el.className.replace(/\s(given|wrong|sel|peer|same)\b/g, '');
+            el.className = el.className.replace(/\s(given|wrong|sel|peer|same|clash)\b/g, '');
             if (given) el.classList.add('given');
             if (v && !given && v !== S.solution[i]) el.classList.add('wrong');
+            if (clashes.has(i)) el.classList.add('clash');
             if (selected >= 0) {
                 if (i === selected) el.classList.add('sel');
                 else if (r === sr || c === sc || ((r / 3 | 0) === (sr / 3 | 0) && (c / 3 | 0) === (sc / 3 | 0))) el.classList.add('peer');
@@ -99,6 +106,9 @@
             b.classList.toggle('cur', sv === n);
             b.innerHTML = `${n}<small>${left > 0 ? left : ''}</small>`;
         });
+        const open = S.puzzle.filter(v => !v).length;
+        const solved = S.values.filter((v, i) => !S.puzzle[i] && v === S.solution[i]).length;
+        $('#progress').style.width = (open ? solved / open * 100 : 100) + '%';
         $('#mistakes').textContent = S.mistakes;
         $('#timer').textContent = fmt(S.seconds);
         $('#notes').classList.toggle('on', notesMode);
@@ -188,7 +198,26 @@
         if (S.done) confetti();
     };
     const checkWin = () => { if (S.values.every((v, i) => v === S.solution[i])) { S.done = true; S.history = []; } };
-    const newGame = (level = S?.level || 'easy') => { S = fresh(level); selected = -1; save(); render(); };
+    const reveal = () => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        cells.forEach((el, i) => el.style.setProperty('--d', ((i / 9 | 0) + i % 9) * 22));
+        boardEl.classList.remove('reveal'); void boardEl.offsetWidth; boardEl.classList.add('reveal');
+        setTimeout(() => boardEl.classList.remove('reveal'), 1000);
+    };
+    const newGame = (level = S?.level || 'easy') => { S = fresh(level); selected = -1; save(); render(); reveal(); };
+
+    // ---------- theme ----------
+    const THEME_KEY = 'nq-sudoku-theme';
+    const setTheme = (t) => {
+        if (!['light', 'dark', 'paper'].includes(t)) t = 'light';
+        $('#game').dataset.theme = t;
+        document.body.classList.remove('theme-light', 'theme-dark', 'theme-paper');
+        document.body.classList.add('theme-' + t);
+        document.querySelectorAll('.sw').forEach(b => b.classList.toggle('active', b.dataset.theme === t));
+        localStorage.setItem(THEME_KEY, t);
+    };
+    document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+    setTheme(localStorage.getItem(THEME_KEY) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
     // ---------- wiring ----------
     document.querySelectorAll('.lvl').forEach(b => b.addEventListener('click', () => {
@@ -221,5 +250,5 @@
     tick = setInterval(() => { if (!S.done && !document.hidden) { S.seconds++; $('#timer').textContent = fmt(S.seconds); if (S.seconds % 5 === 0) save(); } }, 1000);
 
     const saved = load();
-    if (saved && saved.solution && !saved.done) { S = saved; render(); } else newGame(saved?.level || 'easy');
+    if (saved && saved.solution && !saved.done) { S = saved; render(); reveal(); } else newGame(saved?.level || 'easy');
 })();
