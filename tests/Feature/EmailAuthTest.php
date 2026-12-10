@@ -55,7 +55,7 @@ class EmailAuthTest extends TestCase
         $user = User::create(['name' => 'Di', 'email' => 'di@example.com']);
 
         $this->actingAs($user)->post('/account/password', ['password' => 'secret-pass', 'password_confirmation' => 'secret-pass'])
-            ->assertRedirect(route('play'));
+            ->assertRedirect(route('profile'));
         $this->post('/logout');
 
         $this->post('/login', ['email' => 'di@example.com', 'password' => 'secret-pass'])->assertRedirect(route('play'));

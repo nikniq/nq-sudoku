@@ -124,7 +124,6 @@ class NikniqController extends Controller
             $user = User::create([
                 'name' => GoogleController::uniqueName((string) ($player['name'] ?? '') ?: Str::before($email, '@')),
                 'email' => $email,
-                'password' => Str::random(40),
             ]);
             $user->forceFill(['nikniq_id' => $id, 'avatar' => $player['avatar'] ?? null, 'email_verified_at' => now()])->save();
         }

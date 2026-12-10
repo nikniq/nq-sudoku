@@ -111,7 +111,7 @@ class AuthController extends Controller
 
         $user->forceFill(['password' => $request->input('password')])->save();
 
-        return redirect()->route('play')->with('status', 'Password saved. You can now sign in with it or with an email link.');
+        return redirect()->route('profile')->with('status', 'Password saved. You can now sign in with it or with an email link.');
     }
 
     public function logout(Request $request)

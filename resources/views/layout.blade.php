@@ -32,7 +32,8 @@
                 <a href="https://nikniq.com" class="ext">More games ↗</a>
                 <span class="sep" aria-hidden="true"></span>
                 @auth
-                    <a href="{{ route('account.password') }}" class="user" title="Account">
+                    @if (auth()->user()->is_admin)<a href="{{ route('admin.dashboard') }}" @class(['active' => request()->routeIs('admin.*')])>Admin</a>@endif
+                    <a href="{{ route('profile') }}" class="user" title="Your profile">
                         @if (auth()->user()->avatar)
                             <img src="{{ auth()->user()->avatar }}" alt="" class="avatar" referrerpolicy="no-referrer">
                         @else
@@ -75,7 +76,7 @@
             <h4>Account</h4>
             @auth
                 <span class="muted">Signed in as {{ auth()->user()->name }}</span>
-                <a href="{{ route('account.password') }}">Password</a>
+                <a href="{{ route('profile') }}">Your profile</a>
             @else
                 <a href="{{ route('login') }}">Log in</a>
                 <a href="{{ route('register') }}">Create an account</a>

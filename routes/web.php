@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\NikniqController;
+use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Playing never requires an account.
@@ -26,8 +28,18 @@ Route::get('/auth/email/{user}/{hash}', [AuthController::class, 'emailLink'])
     ->middleware(['signed', 'throttle:20,1'])->name('auth.email-link');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::get('/account/password', [AuthController::class, 'showPassword'])->name('account.password');
     Route::post('/account/password', [AuthController::class, 'updatePassword'])->middleware('throttle:10,1');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/users', [AdminController::class, 'users'])->name('users');
+    Route::post('/users/{user}/admin', [AdminController::class, 'toggleAdmin'])->name('users.admin');
+    Route::delete('/users/{user}', [AdminController::class, 'destroy'])->name('users.destroy');
+});

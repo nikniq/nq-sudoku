@@ -61,7 +61,6 @@ class GoogleController extends Controller
             $user = User::create([
                 'name' => self::uniqueName($google->getName() ?: $google->getNickname() ?: Str::before($email, '@')),
                 'email' => $email,
-                'password' => Str::random(40),
             ]);
             $user->forceFill(['google_id' => $google->getId(), 'avatar' => $google->getAvatar(), 'email_verified_at' => now()])->save();
         }
