@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -16,8 +17,14 @@ class ProfileController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:50'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($request->user()->id)],
         ]);
-        $request->user()->update($data);
+        $user = $request->user();
+        $user->fill($data);
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null; // a new address must be re-verified
+        }
+        $user->save();
 
         return back()->with('status', 'Profile saved.');
     }

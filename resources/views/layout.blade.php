@@ -22,7 +22,7 @@
 
 <header class="topbar">
     <div class="topbar-inner">
-        <a href="{{ route('play') }}" class="brand">@include('partials.logo')<span>Sudoku<small>by NQ</small></span></a>
+        <a href="{{ route('home') }}" class="brand">@include('partials.logo')<span>Sudoku<small>by NQ</small></span></a>
 
         <details class="menu">
             <summary aria-label="Menu"><span></span><span></span><span></span></summary>
@@ -62,7 +62,7 @@
 <footer class="footer">
     <div class="footer-inner">
         <div class="f-brand">
-            <a href="{{ route('play') }}" class="brand">@include('partials.logo')<span>Sudoku<small>by NQ</small></span></a>
+            <a href="{{ route('home') }}" class="brand">@include('partials.logo')<span>Sudoku<small>by NQ</small></span></a>
             <p>The classic number puzzle, free in your browser. No account needed to play.</p>
             <a href="https://nikniq.com" class="nq-back">@include('partials.nikniq-mark') Part of the <b>nikniq.com</b> games family →</a>
         </div>

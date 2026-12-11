@@ -7,10 +7,12 @@
             @foreach (['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'expert' => 'Expert'] as $k => $label)
                 <button type="button" class="lvl" data-level="{{ $k }}">{{ $label }}</button>
             @endforeach
+            <button type="button" class="lvl daily" id="daily" title="Same puzzle for everyone today">📅 Daily</button>
         </div>
         <div class="stats">
             <span>Mistakes <b id="mistakes">0</b></span>
             <span>⏱ <b id="timer">00:00</b></span>
+            <span title="Your best clean (no-hint) time on this level">🏆 <b id="best">—</b></span>
         </div>
     </div>
 
@@ -32,7 +34,9 @@
         <button type="button" class="tool" id="undo">↶<span>Undo</span></button>
         <button type="button" class="tool" id="erase">⌫<span>Erase</span></button>
         <button type="button" class="tool" id="notes">✎<span>Notes <i id="notes-state">off</i></span></button>
+        <button type="button" class="tool" id="auto" title="Fill every empty cell with its candidates">✦<span>Auto notes</span></button>
         <button type="button" class="tool" id="hint">💡<span>Hint</span></button>
+        <button type="button" class="tool" id="pause" title="Pause (P)">⏸<span>Pause</span></button>
         <button type="button" class="tool" id="new">＋<span>New</span></button>
     </div>
     <div class="pad" id="pad">

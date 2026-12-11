@@ -242,3 +242,44 @@ body.theme-paper { background: radial-gradient(1200px 600px at 50% -10%, #fef3c7
 .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
 body.theme-dark .page .panel { background: #111a2b; color: #e2e8f0; }
 body.theme-dark .methods li, body.theme-dark .table td { border-color: #26344d; }
+
+/* pause, daily */
+.tools { grid-template-columns: repeat(7, 1fr); }
+@media (max-width: 480px) { .tools { grid-template-columns: repeat(4, 1fr); } }
+.board { position: relative; }
+.board.paused .cell { color: transparent !important; filter: blur(4px); }
+.board.paused::after { content: "Paused — tap to resume"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 1.2rem; background: rgb(15 23 42 / .35); border-radius: 12px; cursor: pointer; z-index: 2; }
+.lvl.daily.active { background: linear-gradient(180deg, #f59e0b, #d97706); box-shadow: 0 2px 8px rgb(217 119 6 / .3); }
+.game-head { flex-wrap: wrap; }
+
+/* marketing home */
+.home { display: grid; gap: 56px; }
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding-top: 24px; }
+.eyebrow { display: inline-block; background: var(--accent); color: var(--brand); font-weight: 600; font-size: .8rem; padding: 5px 12px; border-radius: 999px; }
+.hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.08; margin: 16px 0; letter-spacing: -.02em; }
+.hero h1 em { font-style: normal; background: linear-gradient(90deg, #2563eb, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: 1.15rem; color: var(--muted); line-height: 1.6; max-width: 34em; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 12px; }
+.big-cta { padding: 14px 24px; font-size: 1.05rem; border-radius: 12px; }
+.btn.ghost-dark { background: #fff; color: var(--brand); box-shadow: inset 0 0 0 1px var(--line); }
+.hero-board { padding: 12px; border-radius: 22px; background: linear-gradient(145deg, #1e3a8a, #312e81); box-shadow: 0 30px 60px -20px rgb(30 58 138 / .5); transform: rotate(2deg); }
+.mini { display: grid; grid-template-columns: repeat(9, 1fr); background: #fff; border-radius: 12px; overflow: hidden; aspect-ratio: 1; }
+.mini span { display: grid; place-items: center; font-weight: 600; font-size: clamp(.9rem, 2.4vw, 1.4rem); border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; color: #0f172a; }
+.mini span.b { border-right: 2px solid #334155; } .mini span.u { border-bottom: 2px solid #334155; }
+.mini span.hl { background: #bfdbfe; animation: pulse 2s infinite; }
+@keyframes pulse { 50% { background: #dbeafe; } }
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.feature { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 4px 20px rgb(15 23 42 / .06); }
+.feature b { font-size: 1.6rem; } .feature h3 { margin: 10px 0 6px; } .feature p { margin: 0; color: var(--muted); line-height: 1.5; }
+.levels-strip h2, .cta-band h2 { text-align: center; font-size: 1.8rem; margin: 0 0 20px; }
+.level-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.level-card { border-radius: 16px; padding: 22px; color: #fff; text-decoration: none; transition: transform .15s; }
+.level-card:hover { transform: translateY(-4px); }
+.level-card h3 { margin: 0 0 4px; } .level-card p { margin: 0; opacity: .85; font-size: .9rem; }
+.level-card.easy { background: linear-gradient(135deg, #10b981, #059669); } .level-card.medium { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.level-card.hard { background: linear-gradient(135deg, #8b5cf6, #6d28d9); } .level-card.expert { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+.cta-band { text-align: center; background: linear-gradient(135deg, #1e3a8a, #4338ca); color: #fff; border-radius: 24px; padding: 48px 24px; }
+.cta-band p { opacity: .85; margin: 0 0 20px; }
+@media (max-width: 800px) { .hero { grid-template-columns: 1fr; } .hero-board { max-width: 380px; margin: 0 auto; transform: none; } .features { grid-template-columns: 1fr 1fr; } .level-cards { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .features { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .mini span.hl { animation: none; } }

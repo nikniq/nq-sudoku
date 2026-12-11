@@ -6,7 +6,11 @@
     const boardEl = $('#board');
 
     // ---------- generator ----------
-    const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    // seedable RNG so every player gets the same daily puzzle
+    let rand = Math.random;
+    const seeded = (str) => { let h = 1779033703; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+    const today = () => new Date().toLocaleDateString('en-CA');
+    const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const canPlace = (g, i, n) => {
         const r = i / 9 | 0, c = i % 9, br = r - r % 3, bc = c - c % 3;
         for (let k = 0; k < 9; k++) {
@@ -51,10 +55,29 @@
     };
 
     // ---------- state ----------
-    let S, selected = -1, notesMode = false, tick;
-    const fresh = (level) => {
+    let S, selected = -1, notesMode = false, paused = false, tick;
+    const fresh = (level, daily = null) => {
+        if (daily) rand = seeded('nq-daily-' + daily);
         const { puzzle, solution } = generate(level);
-        return { level, puzzle, solution, values: puzzle.slice(), notes: Array.from({ length: 81 }, () => []), mistakes: 0, seconds: 0, history: [], done: false };
+        rand = Math.random;
+        return { level, daily, puzzle, solution, values: puzzle.slice(), notes: Array.from({ length: 81 }, () => []), mistakes: 0, hints: 0, seconds: 0, history: [], done: false };
+    };
+    // ---------- personal stats ----------
+    const STATS_KEY = 'nq-sudoku-stats';
+    const stats = (() => { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || {}; } catch { return {}; } })();
+    const saveStats = () => localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    const recordWin = () => {
+        const st = stats[S.level] ||= { won: 0, best: null };
+        st.won++;
+        let note = '';
+        if (!S.hints && (st.best === null || S.seconds < st.best)) { note = st.best === null ? ' First clean solve!' : ' 🏆 New personal best!'; st.best = S.seconds; }
+        if (S.daily) {
+            const d = stats.daily ||= { last: null, streak: 0 };
+            const y = new Date(Date.now() - 864e5).toLocaleDateString('en-CA');
+            if (d.last !== S.daily) { d.streak = d.last === y ? d.streak + 1 : 1; d.last = S.daily; }
+            note += ` 🔥 Daily streak: ${d.streak}.`;
+        }
+        S.winNote = note; saveStats();
     };
     const save = () => localStorage.setItem(KEY, JSON.stringify(S));
     const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
@@ -114,7 +137,12 @@
         $('#notes').classList.toggle('on', notesMode);
         $('#notes-state').textContent = notesMode ? 'on' : 'off';
         $('#win').hidden = !S.done;
-        if (S.done) $('#win-msg').textContent = `${S.level[0].toUpperCase() + S.level.slice(1)} puzzle in ${fmt(S.seconds)} with ${S.mistakes} mistake${S.mistakes === 1 ? '' : 's'}.`;
+        boardEl.classList.toggle('paused', paused && !S.done);
+        $('#pause').classList.toggle('on', paused);
+        $('#daily').classList.toggle('active', !!S.daily);
+        const best = stats[S.level]?.best;
+        $('#best').textContent = best != null ? fmt(best) : '—';
+        if (S.done) $('#win-msg').textContent = `${S.daily ? 'Daily ' + S.daily + ' · ' : ''}${S.level[0].toUpperCase() + S.level.slice(1)} puzzle in ${fmt(S.seconds)} with ${S.mistakes} mistake${S.mistakes === 1 ? '' : 's'}${S.hints ? ` and ${S.hints} hint${S.hints === 1 ? '' : 's'}` : ''}.${S.winNote || ''}`;
     };
 
     // ---------- effects ----------
@@ -151,7 +179,7 @@
     const push = (i) => S.history.push({ i, v: S.values[i], n: S.notes[i].slice() });
     const input = (n) => {
         const i = selected;
-        if (S.done || i < 0 || S.puzzle[i]) return;
+        if (S.done || paused || i < 0 || S.puzzle[i]) return;
         if (notesMode && !S.values[i]) {
             push(i);
             S.notes[i] = S.notes[i].includes(n) ? S.notes[i].filter(x => x !== n) : [...S.notes[i], n].sort();
@@ -184,11 +212,14 @@
         push(i); S.values[i] = 0; S.notes[i] = []; save(); render();
     };
     const undo = () => {
+        if (paused) return;
         const h = S.history.pop(); if (!h || S.done) return;
+        if (h.batch) { h.batch.forEach(([j, n]) => S.notes[j] = n); save(); return render(); }
         S.values[h.i] = h.v; S.notes[h.i] = h.n; selected = h.i; save(); render();
     };
     const hint = () => {
-        if (S.done) return;
+        if (S.done || paused) return;
+        S.hints = (S.hints || 0) + 1;
         let i = selected >= 0 && S.values[selected] !== S.solution[selected] ? selected : -1;
         if (i < 0) { const open = [...Array(81).keys()].filter(j => S.values[j] !== S.solution[j]); i = open[Math.random() * open.length | 0]; }
         if (i === undefined) return;
@@ -197,14 +228,25 @@
         fx(i, 'hinted'); celebrateUnits(i);
         if (S.done) confetti();
     };
-    const checkWin = () => { if (S.values.every((v, i) => v === S.solution[i])) { S.done = true; S.history = []; } };
+    const checkWin = () => { if (!S.done && S.values.every((v, i) => v === S.solution[i])) { S.done = true; S.history = []; recordWin(); } };
+    const autoNotes = () => {
+        if (S.done || paused) return;
+        const batch = [];
+        S.values.forEach((v, i) => {
+            if (v) return;
+            const c = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => !unitOf(i).flat().some(j => S.values[j] === n));
+            batch.push([i, S.notes[i]]); S.notes[i] = c;
+        });
+        if (batch.length) { S.history.push({ batch }); save(); render(); }
+    };
+    const togglePause = () => { if (S.done) return; paused = !paused; render(); };
     const reveal = () => {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         cells.forEach((el, i) => el.style.setProperty('--d', ((i / 9 | 0) + i % 9) * 22));
         boardEl.classList.remove('reveal'); void boardEl.offsetWidth; boardEl.classList.add('reveal');
         setTimeout(() => boardEl.classList.remove('reveal'), 1000);
     };
-    const newGame = (level = S?.level || 'easy') => { S = fresh(level); selected = -1; save(); render(); reveal(); };
+    const newGame = (level = S?.level || 'easy', daily = null) => { S = fresh(level, daily); selected = -1; paused = false; save(); render(); reveal(); };
 
     // ---------- theme ----------
     const THEME_KEY = 'nq-sudoku-theme';
@@ -232,12 +274,21 @@
     $('#notes').addEventListener('click', () => { notesMode = !notesMode; render(); });
     $('#new').addEventListener('click', () => { if (S.done || !S.history.length || confirm('Start a new game?')) newGame(); });
     $('#win-new').addEventListener('click', () => newGame());
+    $('#auto').addEventListener('click', autoNotes);
+    $('#pause').addEventListener('click', togglePause);
+    boardEl.addEventListener('click', () => { if (paused) togglePause(); });
+    $('#daily').addEventListener('click', () => {
+        if (S.daily === today() && !S.done) return;
+        if (!S.done && S.history.length && !confirm("Start today's daily puzzle? Your current progress will be lost.")) return;
+        newGame('medium', today());
+    });
     document.addEventListener('keydown', (e) => {
         if (e.target.closest('input,textarea')) return;
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return undo(); }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (/^[1-9]$/.test(e.key)) return input(+e.key);
         if (['Backspace', 'Delete', '0'].includes(e.key)) return erase();
+        if (e.key.toLowerCase() === 'p' || e.key === ' ') { e.preventDefault(); return togglePause(); }
         if (e.key.toLowerCase() === 'n') { notesMode = !notesMode; return render(); }
         const mv = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
         if (mv) {
@@ -247,8 +298,10 @@
             render(); cells[selected].focus();
         }
     });
-    tick = setInterval(() => { if (!S.done && !document.hidden) { S.seconds++; $('#timer').textContent = fmt(S.seconds); if (S.seconds % 5 === 0) save(); } }, 1000);
+    tick = setInterval(() => { if (!S.done && !paused && !document.hidden) { S.seconds++; $('#timer').textContent = fmt(S.seconds); if (S.seconds % 5 === 0) save(); } }, 1000);
 
     const saved = load();
-    if (saved && saved.solution && !saved.done) { S = saved; render(); reveal(); } else newGame(saved?.level || 'easy');
+    if (new URLSearchParams(location.search).has('daily') && !(saved?.daily === today())) newGame('medium', today());
+    else if (new URLSearchParams(location.search).get('level') in CLUES) newGame(new URLSearchParams(location.search).get('level'));
+    else if (saved && saved.solution && !saved.done) { S = saved; render(); reveal(); } else newGame(saved?.level || 'easy');
 })();

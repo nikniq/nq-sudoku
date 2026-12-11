@@ -8,7 +8,8 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Playing never requires an account.
-Route::view('/', 'play')->name('play');
+Route::view('/', 'home')->name('home');
+Route::view('/play', 'play')->name('play');
 Route::view('/how-to-play', 'how-to-play')->name('rules');
 
 Route::middleware('guest')->group(function () {
